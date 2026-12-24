@@ -1,6 +1,9 @@
+import { getClientRuntime } from "@/lib/isolationConfig.mjs";
 import type { LatLng } from "@/types/delivery";
 
-const NOMINATIM_BASE = "https://nominatim.openstreetmap.org";
+const { geocoderUrl: NOMINATIM_BASE } = getClientRuntime(
+    process.env.NEXT_PUBLIC_SUSHIMAX_RUNTIME
+);
 
 export type GeocodeResult = {
     id: string;

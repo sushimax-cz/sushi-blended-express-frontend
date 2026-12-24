@@ -1,4 +1,12 @@
+import fs from "node:fs";
 import type { NextConfig } from "next";
+import { PHASE_DEVELOPMENT_SERVER } from "next/constants";
+
+import {
+    buildLocalCsp,
+    readProductionMarker,
+    resolveRuntime,
+} from "./lib/isolationConfig.mjs";
 
 const nextConfig: NextConfig = {
     reactCompiler: true,
@@ -73,4 +81,38 @@ const nextConfig: NextConfig = {
     
 };
 
-export default nextConfig;
+export default function createNextConfig(phase: string): NextConfig {
+    const runtime = resolveRuntime({
+        phase,
+        marker: readProductionMarker({ fs }),
+        env: process.env,
+    });
+
+    const config: NextConfig = {
+        ...nextConfig,
+        env: { NEXT_PUBLIC_SUSHIMAX_RUNTIME: runtime },
+    };
+
+    if (runtime === "production") return config;
+
+    const localConfig: NextConfig = { ...config, distDir: ".next-local" };
+
+    if (phase !== PHASE_DEVELOPMENT_SERVER) return localConfig;
+
+    return {
+        ...localConfig,
+        async headers() {
+            return [
+                {
+                    source: "/:path*",
+                    headers: [
+                        {
+                            key: "Content-Security-Policy",
+                            value: buildLocalCsp(),
+                        },
+                    ],
+                },
+            ];
+        },
+    };
+}

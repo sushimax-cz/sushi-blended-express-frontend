@@ -6,7 +6,10 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "dev:local": "NEXT_TELEMETRY_DISABLED=1 NEXT_PUBLIC_API_URL=http://127.0.0.1:3000 next dev -H 127.0.0.1 -p 3001",
+    "build:local": "NEXT_TELEMETRY_DISABLED=1 SUSHIMAX_LOCAL_BUILD=1 NEXT_PUBLIC_API_URL=http://127.0.0.1:3000 next build",
+    "test:isolation": "node --test tests/isolation/*.test.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",

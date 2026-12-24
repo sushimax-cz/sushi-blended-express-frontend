@@ -69,12 +69,23 @@ cd sushi-blended-express-frontend
 npm install
 Environment variables
 
-Vytvoř .env.local:
-NEXT_PUBLIC_API_URL=https://sushi-blended-express.onrender.com
+Lokální spuštění nepotřebuje .env soubor. Adresy nastavují npm skripty.
+Backend musí běžet na http://127.0.0.1:3000 a stub na http://127.0.0.1:4010.
 
-Spuštění
-npm run dev
+Spuštění (http://127.0.0.1:3001)
+npm run dev:local
+
+Lokální kontrola buildu (složka .next-local, nelze spustit přes npm start)
+npm run build:local
+
+Testy izolace
+npm run test:isolation
+
 Produkce
+
+npm run build a npm start vyžadují marker /etc/sushimax/production:
+obsah "production", vlastník root, bez práva zápisu pro group a other.
+Stejná pravidla platí pro složku /etc/sushimax. Symlinky nejsou povoleny.
 
 Frontend deploy:
 https://sushi-blended-express-frontend.vercel.app
@@ -143,12 +154,23 @@ cd sushi-blended-express-frontend
 npm install
 Environment variables
 
-Create .env.local:
-NEXT_PUBLIC_API_URL=https://sushi-blended-express.onrender.com
+A local run needs no .env file. The npm scripts set the addresses.
+The backend must run on http://127.0.0.1:3000 and the stub on http://127.0.0.1:4010.
 
-Run locally
-npm run dev
+Run locally (http://127.0.0.1:3001)
+npm run dev:local
+
+Local build check (.next-local folder, cannot be started with npm start)
+npm run build:local
+
+Isolation tests
+npm run test:isolation
+
 Production
+
+npm run build and npm start require the marker /etc/sushimax/production:
+content "production", owned by root, not writable by group or other.
+The same rules apply to the /etc/sushimax folder. Symlinks are not allowed.
 
 Frontend deployment:
 https://sushi-blended-express-frontend.vercel.app

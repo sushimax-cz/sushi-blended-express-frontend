@@ -12,6 +12,7 @@ import { useQuery } from "@tanstack/react-query";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 
+import { getClientRuntime } from "@/lib/isolationConfig.mjs";
 import { RESTAURANT_COORDS, type RestaurantId } from "@/lib/restaurants";
 import {
     reverseGeocode,
@@ -45,6 +46,8 @@ type Props = {
 
 const DEFAULT_ZOOM = 13;
 const SELECTED_ZOOM = 16;
+
+const { tileUrl } = getClientRuntime(process.env.NEXT_PUBLIC_SUSHIMAX_RUNTIME);
 
 /** SVG pin rendered as a Leaflet divIcon — avoids bundler asset-path issues. */
 const markerIcon = L.divIcon({
@@ -247,10 +250,12 @@ export default function DeliveryMap({
                     scrollWheelZoom={false}
                     className={css.map}
                 >
-                    <TileLayer
-                        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-                        url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-                    />
+                    {tileUrl && (
+                        <TileLayer
+                            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+                            url={tileUrl}
+                        />
+                    )}
 
                     <ClickCapture onPick={handleMapClick} />
                     <Recenter target={position} />

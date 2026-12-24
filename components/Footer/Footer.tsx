@@ -7,6 +7,11 @@ import { RESTAURANT_CLOSE_MINUTES } from "@/lib/restaurants";
 
 import { formatMinutes } from "@/lib/deliveryTime";
 import { LEGAL_ROUTES } from "@/lib/legal";
+import { getClientRuntime } from "@/lib/isolationConfig.mjs";
+
+const { adminLoginUrl } = getClientRuntime(
+    process.env.NEXT_PUBLIC_SUSHIMAX_RUNTIME
+);
 
 export default function Footer() {
     const year = new Date().getFullYear();
@@ -121,7 +126,7 @@ export default function Footer() {
 
                     <a
                         className={css.copy}
-                        href="https://sushimax.cz/admin/login"
+                        href={adminLoginUrl}
                         target="_blank"
                         rel="noopener noreferrer"
                     >
