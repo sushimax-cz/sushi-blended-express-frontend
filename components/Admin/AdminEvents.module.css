@@ -266,7 +266,8 @@
     opacity: 0.55;
 }
 
-.secondaryButton:disabled {
+.secondaryButton:disabled,
+.dangerButton:disabled {
     opacity: 0.55;
     cursor: not-allowed;
 }

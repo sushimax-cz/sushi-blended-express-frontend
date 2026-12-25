@@ -3,8 +3,13 @@ import { describe, it } from "node:test";
 
 import "./helpers/aliasHooks.mjs";
 
-const { getEarlyCloseBanner, getEarlyCloseErrorMessage, getEarlyCloseTimes } =
-    await import("../lib/earlyClose.ts");
+const {
+    getDeleteDialog,
+    getEarlyCloseBanner,
+    getEarlyCloseErrorMessage,
+    getEarlyCloseTimes,
+    getRequiredConfirmation,
+} = await import("../lib/earlyClose.ts");
 const { getDefaultDeliveryDate, getSlotsForDate } = await import(
     "../lib/deliveryTime.ts"
 );
@@ -84,11 +89,82 @@ describe("early close error texts", () => {
             { message: "Something went wrong" },
             { code: "DATE_PAST", message: "The date is in the past" },
             { code: "DATE_OCCUPIED" },
+            { code: "NOT_FOUND", message: "No early close on this date" },
+            { code: "CONFIRMATION_REQUIRED" },
         ]) {
             assert.equal(
                 getEarlyCloseErrorMessage(data),
                 "Что-то пошло не так."
             );
+        }
+    });
+});
+
+describe("early close confirmations", () => {
+    const required = (confirmation) => ({
+        code: "CONFIRMATION_REQUIRED",
+        message: "The action needs a confirmation",
+        confirmation,
+        confirmationToken: "token-1",
+    });
+
+    it("asks before a replacement", () => {
+        assert.deepEqual(
+            getRequiredConfirmation(
+                required({
+                    replace: { date: "2026-12-31", closeTime: "18:00" },
+                }),
+                "16:00"
+            ),
+            {
+                confirmationToken: "token-1",
+                dialog: {
+                    text: "На 31.12.2026 уже установлено 18:00. Заменить на 16:00?",
+                    confirmLabel: "Заменить",
+                    cancelLabel: "Отмена",
+                },
+            }
+        );
+    });
+
+    it("asks before a move", () => {
+        assert.deepEqual(
+            getRequiredConfirmation(
+                required({ move: { from: "2026-12-24", to: "2026-12-31" } }),
+                "16:00"
+            ),
+            {
+                confirmationToken: "token-1",
+                dialog: {
+                    text: "Перенести закрытие с 24.12.2026 на 31.12.2026? 24.12.2026 ресторан снова будет работать до 22:00.",
+                    confirmLabel: "Перенести",
+                    cancelLabel: "Отмена",
+                },
+            }
+        );
+    });
+
+    it("asks before a deletion", () => {
+        assert.deepEqual(getDeleteDialog("2026-12-31"), {
+            text: "Отменить досрочное закрытие 31.12.2026? Ресторан снова будет работать до 22:00.",
+            confirmLabel: "Отменить закрытие",
+            cancelLabel: "Назад",
+        });
+    });
+
+    it("does not ask about anything else", () => {
+        for (const data of [
+            undefined,
+            "<html>",
+            { code: "DATE_OCCUPIED", date: "2026-12-31", closeTime: "18:00" },
+            { code: "CONFIRMATION_REQUIRED" },
+            required({}),
+            {
+                ...required({ move: { from: "2026-12-24", to: "2026-12-31" } }),
+                confirmationToken: undefined,
+            },
+        ]) {
+            assert.equal(getRequiredConfirmation(data, "16:00"), null);
         }
     });
 });

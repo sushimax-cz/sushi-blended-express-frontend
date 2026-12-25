@@ -5,7 +5,7 @@ import type {
     RestaurantAdmin,
 } from "@/types/admin";
 
-import type { EarlyClose } from "@/types/earlyClose";
+import type { EarlyClose, EarlyCloseRequest } from "@/types/earlyClose";
 
 import type {
     CreateEventPayload,
@@ -147,7 +147,7 @@ export const getAdminEarlyCloses = async (): Promise<EarlyClose[]> => {
 };
 
 export const createAdminEarlyClose = async (
-    payload: EarlyClose
+    payload: EarlyCloseRequest
 ): Promise<EarlyClose> => {
     const { data } = await adminClient.post<EarlyClose>(
         "/api/admin/early-closes",
@@ -155,6 +155,22 @@ export const createAdminEarlyClose = async (
     );
 
     return data;
+};
+
+export const updateAdminEarlyClose = async (
+    sourceDate: string,
+    payload: EarlyCloseRequest
+): Promise<EarlyClose> => {
+    const { data } = await adminClient.patch<EarlyClose>(
+        `/api/admin/early-closes/${sourceDate}`,
+        payload
+    );
+
+    return data;
+};
+
+export const deleteAdminEarlyClose = async (date: string): Promise<void> => {
+    await adminClient.delete(`/api/admin/early-closes/${date}`);
 };
 
 export type UpdateAdminAboutPayload = {

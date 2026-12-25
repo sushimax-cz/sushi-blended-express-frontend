@@ -8,3 +8,18 @@ export type EarlyClose = {
 export type PublicEarlyClose = EarlyClose & {
     restaurantId: RestaurantId;
 };
+
+export type EarlyCloseRequest = EarlyClose & {
+    confirmationToken?: string;
+};
+
+export type EarlyCloseConfirmation = {
+    replace?: EarlyClose;
+    move?: { from: string; to: string };
+};
+
+export type ConfirmDialogContent = {
+    text: string;
+    confirmLabel: string;
+    cancelLabel: string;
+};

@@ -22,15 +22,22 @@ import type { EarlyClose } from "@/types/earlyClose";
 import css from "@/components/Admin/AdminEvents.module.css";
 
 type EarlyCloseFormProps = {
-    onSubmit: (payload: EarlyClose) => Promise<void>;
+    initialEntry: EarlyClose | null;
+    isBusy: boolean;
+    onSubmit: (payload: EarlyClose) => Promise<boolean>;
+    onCancel: () => void;
 };
 
-export default function EarlyCloseForm({ onSubmit }: EarlyCloseFormProps) {
+export default function EarlyCloseForm({
+    initialEntry,
+    isBusy,
+    onSubmit,
+    onCancel,
+}: EarlyCloseFormProps) {
     const nowTs = useNow();
 
-    const [pickedDate, setPickedDate] = useState("");
-    const [choice, setChoice] = useState<EarlyClose | null>(null);
-    const [isSubmitting, setIsSubmitting] = useState(false);
+    const [pickedDate, setPickedDate] = useState(initialEntry?.date ?? "");
+    const [choice, setChoice] = useState(initialEntry);
     const [error, setError] = useState("");
 
     if (nowTs === null) return null;
@@ -66,10 +73,10 @@ export default function EarlyCloseForm({ onSubmit }: EarlyCloseFormProps) {
         if (!closeTime) return;
 
         setError("");
-        setIsSubmitting(true);
 
         try {
-            await onSubmit({ date, closeTime });
+            const isSaved = await onSubmit({ date, closeTime });
+            if (!isSaved) return;
 
             setPickedDate("");
             setChoice(null);
@@ -77,8 +84,6 @@ export default function EarlyCloseForm({ onSubmit }: EarlyCloseFormProps) {
             setError(
                 error instanceof Error ? error.message : GENERAL_ERROR_TEXT
             );
-        } finally {
-            setIsSubmitting(false);
         }
     };
 
@@ -141,10 +146,21 @@ export default function EarlyCloseForm({ onSubmit }: EarlyCloseFormProps) {
                 <button
                     className={css.primaryButton}
                     type="submit"
-                    disabled={isSubmitting || hasNoTimes}
+                    disabled={isBusy || hasNoTimes}
                 >
                     Применить
                 </button>
+
+                {initialEntry && (
+                    <button
+                        className={css.secondaryButton}
+                        type="button"
+                        onClick={onCancel}
+                        disabled={isBusy}
+                    >
+                        Отмена
+                    </button>
+                )}
             </div>
         </form>
     );

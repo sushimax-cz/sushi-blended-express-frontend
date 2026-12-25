@@ -1,6 +1,10 @@
 import { getAllSlots } from "@/lib/deliveryTime";
 
-import type { PublicEarlyClose } from "@/types/earlyClose";
+import type {
+    ConfirmDialogContent,
+    EarlyCloseConfirmation,
+    PublicEarlyClose,
+} from "@/types/earlyClose";
 
 const pragueClock = new Intl.DateTimeFormat("en-CA", {
     timeZone: "Europe/Prague",
@@ -95,4 +99,55 @@ export function getEarlyCloseErrorMessage(data: unknown): string {
     }
 
     return GENERAL_ERROR_TEXT;
+}
+
+function getConfirmationDialog(
+    { replace, move }: EarlyCloseConfirmation,
+    closeTime: string
+): ConfirmDialogContent | null {
+    if (replace) {
+        return {
+            text: `На ${formatEarlyCloseDate(replace.date)} уже установлено ${replace.closeTime}. Заменить на ${closeTime}?`,
+            confirmLabel: "Заменить",
+            cancelLabel: "Отмена",
+        };
+    }
+
+    if (move) {
+        const from = formatEarlyCloseDate(move.from);
+
+        return {
+            text: `Перенести закрытие с ${from} на ${formatEarlyCloseDate(move.to)}? ${from} ресторан снова будет работать до 22:00.`,
+            confirmLabel: "Перенести",
+            cancelLabel: "Отмена",
+        };
+    }
+
+    return null;
+}
+
+export function getRequiredConfirmation(
+    data: unknown,
+    closeTime: string
+): { dialog: ConfirmDialogContent; confirmationToken: string } | null {
+    if (getEarlyCloseErrorCode(data) !== "CONFIRMATION_REQUIRED") return null;
+
+    const { confirmation, confirmationToken } = data as {
+        confirmation?: EarlyCloseConfirmation;
+        confirmationToken?: string;
+    };
+
+    if (!confirmation || !confirmationToken) return null;
+
+    const dialog = getConfirmationDialog(confirmation, closeTime);
+
+    return dialog && { dialog, confirmationToken };
+}
+
+export function getDeleteDialog(date: string): ConfirmDialogContent {
+    return {
+        text: `Отменить досрочное закрытие ${formatEarlyCloseDate(date)}? Ресторан снова будет работать до 22:00.`,
+        confirmLabel: "Отменить закрытие",
+        cancelLabel: "Назад",
+    };
 }
