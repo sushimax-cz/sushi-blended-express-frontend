@@ -3,8 +3,10 @@ import { describe, it } from "node:test";
 
 import "./helpers/aliasHooks.mjs";
 
-const { getEarlyCloseErrorMessage, getEarlyCloseTimes } = await import(
-    "../lib/earlyClose.ts"
+const { getEarlyCloseBanner, getEarlyCloseErrorMessage, getEarlyCloseTimes } =
+    await import("../lib/earlyClose.ts");
+const { getDefaultDeliveryDate, getSlotsForDate } = await import(
+    "../lib/deliveryTime.ts"
 );
 
 const ALL_TIMES = [
@@ -88,5 +90,98 @@ describe("early close error texts", () => {
                 "Что-то пошло не так."
             );
         }
+    });
+});
+
+describe("early close banner", () => {
+    const NOON = new Date("2026-12-31T11:00:00Z");
+    const KOLIN_TEXT =
+        "Pobočka Kolín má dnes otevřeno pouze do 18:00. Jihlava beze změny.";
+
+    const entry = (restaurantId, date, closeTime) => ({
+        restaurantId,
+        date,
+        closeTime,
+    });
+    const kolin = entry("kolin", "2026-12-31", "18:00");
+
+    it("names the restaurant that closes early today", () => {
+        assert.equal(getEarlyCloseBanner([kolin], NOON), KOLIN_TEXT);
+        assert.equal(
+            getEarlyCloseBanner([entry("jihlava", "2026-12-31", "16:00")], NOON),
+            "Pobočka Jihlava má dnes otevřeno pouze do 16:00. Kolín beze změny."
+        );
+    });
+
+    it("names both restaurants, Kolín first", () => {
+        assert.equal(
+            getEarlyCloseBanner(
+                [
+                    entry("jihlava", "2026-12-31", "16:00"),
+                    entry("kolin", "2026-12-31", "17:00"),
+                ],
+                NOON
+            ),
+            "Pobočka Kolín má dnes otevřeno pouze do 17:00, pobočka Jihlava do 16:00."
+        );
+    });
+
+    it("is absent without an entry for today", () => {
+        assert.equal(getEarlyCloseBanner([], NOON), null);
+        assert.equal(
+            getEarlyCloseBanner([entry("kolin", "2027-01-01", "18:00")], NOON),
+            null
+        );
+        assert.equal(
+            getEarlyCloseBanner([entry("kolin", "2026-12-30", "18:00")], NOON),
+            null
+        );
+    });
+
+    it("stays for the whole Prague date, also after the close time", () => {
+        for (const [now, expected] of [
+            ["2026-12-30T22:59:59Z", null],
+            ["2026-12-30T23:00:00Z", KOLIN_TEXT],
+            ["2026-12-31T19:00:00Z", KOLIN_TEXT],
+            ["2026-12-31T22:59:59Z", KOLIN_TEXT],
+            ["2026-12-31T23:00:00Z", null],
+        ]) {
+            assert.equal(
+                getEarlyCloseBanner([kolin], new Date(now)),
+                expected,
+                now
+            );
+        }
+    });
+
+    it("uses Prague while checkout uses the browser clock", (t) => {
+        const originalTimeZone = process.env.TZ;
+        t.after(() => {
+            if (originalTimeZone === undefined) delete process.env.TZ;
+            else process.env.TZ = originalTimeZone;
+        });
+        process.env.TZ = "America/New_York";
+
+        const now = new Date("2026-12-31T23:30:00Z");
+        const earlyCloses = [
+            entry("kolin", "2026-12-31", "20:00"),
+            entry("kolin", "2027-01-01", "17:00"),
+        ];
+
+        assert.equal(now.getHours(), 18);
+        assert.equal(
+            getDefaultDeliveryDate(now, "kolin", earlyCloses),
+            "2026-12-31"
+        );
+        assert.deepEqual(
+            getSlotsForDate("2026-12-31", now, "kolin", earlyCloses).map(
+                ({ value }) => value
+            ),
+            ["19:30", "20:00"]
+        );
+        assert.equal(
+            getEarlyCloseBanner(earlyCloses, now),
+            "Pobočka Kolín má dnes otevřeno pouze do 17:00. Jihlava beze změny."
+        );
     });
 });

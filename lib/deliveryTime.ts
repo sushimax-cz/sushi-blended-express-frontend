@@ -3,6 +3,8 @@ import {
     type RestaurantId,
 } from "@/lib/restaurants";
 
+import type { PublicEarlyClose } from "@/types/earlyClose";
+
 export const BUSINESS_OPEN_MINUTES = 10 * 60; 
 export const DEFAULT_BUSINESS_CLOSE_MINUTES = 22 * 60;
 export const SLOT_STEP_MINUTES = 30;
@@ -24,7 +26,20 @@ export type TimeSlot = {
 const HHMM_REGEX = /^([01]\d|2[0-3]):([0-5]\d)$/;
 const DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
 
-function getCloseMinutes(restaurantId?: RestaurantId): number {
+function getCloseMinutes(
+    restaurantId?: RestaurantId,
+    dateStr?: string,
+    earlyCloses: readonly PublicEarlyClose[] = []
+): number {
+    const earlyClose = earlyCloses.find(
+        entry => entry.restaurantId === restaurantId && entry.date === dateStr
+    );
+
+    if (earlyClose) {
+        const [hours, minutes] = earlyClose.closeTime.split(':').map(Number);
+        return hours * 60 + minutes;
+    }
+
     return restaurantId
         ? RESTAURANT_CLOSE_MINUTES[restaurantId]
         : DEFAULT_BUSINESS_CLOSE_MINUTES;
@@ -58,20 +73,30 @@ export function formatMinutes(totalMinutes: number): string {
 
 export function isRestaurantOpen(
     now: Date = new Date(),
-    restaurantId?: RestaurantId
+    restaurantId?: RestaurantId,
+    earlyCloses?: readonly PublicEarlyClose[]
 ): boolean {
     const m = minutesNow(now);
-    const closeMinutes = getCloseMinutes(restaurantId);
+    const closeMinutes = getCloseMinutes(
+        restaurantId,
+        toDateString(now),
+        earlyCloses
+    );
 
     return m >= BUSINESS_OPEN_MINUTES && m < closeMinutes;
 }
 
 export function getAvailableSlots(
     now: Date = new Date(),
-    restaurantId?: RestaurantId
+    restaurantId?: RestaurantId,
+    earlyCloses?: readonly PublicEarlyClose[]
 ): TimeSlot[] {
     const earliest = minutesNow(now) + ORDER_LEAD_MINUTES;
-    const closeMinutes = getCloseMinutes(restaurantId);
+    const closeMinutes = getCloseMinutes(
+        restaurantId,
+        toDateString(now),
+        earlyCloses
+    );
 
     const start = Math.max(
         BUSINESS_OPEN_MINUTES,
@@ -91,20 +116,23 @@ export function getAvailableSlots(
 export function isSlotSelectable(
     value: string,
     now: Date = new Date(),
-    restaurantId?: RestaurantId
+    restaurantId?: RestaurantId,
+    earlyCloses?: readonly PublicEarlyClose[]
 ): boolean {
     if (!isValidSlotFormat(value)) return false;
 
-    return getAvailableSlots(now, restaurantId).some(
+    return getAvailableSlots(now, restaurantId, earlyCloses).some(
         slot => slot.value === value
     );
 }
 
 /** Every business-hours slot for the selected restaurant. */
 export function getAllSlots(
-    restaurantId?: RestaurantId
+    restaurantId?: RestaurantId,
+    dateStr?: string,
+    earlyCloses?: readonly PublicEarlyClose[]
 ): TimeSlot[] {
-    const closeMinutes = getCloseMinutes(restaurantId);
+    const closeMinutes = getCloseMinutes(restaurantId, dateStr, earlyCloses);
     const slots: TimeSlot[] = [];
 
     for (
@@ -136,7 +164,8 @@ export function isDateSelectable(
 export function getSlotsForDate(
     dateStr: string,
     now: Date = new Date(),
-    restaurantId?: RestaurantId
+    restaurantId?: RestaurantId,
+    earlyCloses?: readonly PublicEarlyClose[]
 ): TimeSlot[] {
     if (!isValidDateFormat(dateStr)) return [];
 
@@ -145,21 +174,22 @@ export function getSlotsForDate(
     if (dateStr < today) return [];
 
     if (dateStr > today) {
-        return getAllSlots(restaurantId);
+        return getAllSlots(restaurantId, dateStr, earlyCloses);
     }
 
-    return getAvailableSlots(now, restaurantId);
+    return getAvailableSlots(now, restaurantId, earlyCloses);
 }
 
 export function isSlotSelectableOnDate(
     dateStr: string,
     time: string,
     now: Date = new Date(),
-    restaurantId?: RestaurantId
+    restaurantId?: RestaurantId,
+    earlyCloses?: readonly PublicEarlyClose[]
 ): boolean {
     if (!isValidSlotFormat(time)) return false;
 
-    return getSlotsForDate(dateStr, now, restaurantId).some(
+    return getSlotsForDate(dateStr, now, restaurantId, earlyCloses).some(
         slot => slot.value === time
     );
 }
@@ -167,11 +197,12 @@ export function isSlotSelectableOnDate(
 /** First date that still has selectable slots (today if possible, else tomorrow). */
 export function getDefaultDeliveryDate(
     now: Date = new Date(),
-    restaurantId?: RestaurantId
+    restaurantId?: RestaurantId,
+    earlyCloses?: readonly PublicEarlyClose[]
 ): string {
     const today = toDateString(now);
 
-    if (getSlotsForDate(today, now, restaurantId).length > 0) {
+    if (getSlotsForDate(today, now, restaurantId, earlyCloses).length > 0) {
         return today;
     }
 

@@ -1,5 +1,7 @@
 import { getAllSlots } from "@/lib/deliveryTime";
 
+import type { PublicEarlyClose } from "@/types/earlyClose";
+
 const pragueClock = new Intl.DateTimeFormat("en-CA", {
     timeZone: "Europe/Prague",
     hourCycle: "h23",
@@ -30,6 +32,35 @@ export function getEarlyCloseTimes(date: string, now: Date): string[] {
         .slice(1, -1)
         .map(({ value }) => value)
         .filter((time) => date > today || time > currentTime);
+}
+
+export function getEarlyCloseBanner(
+    earlyCloses: readonly PublicEarlyClose[],
+    now: Date
+): string | null {
+    const { date: today } = getPragueNow(now);
+    const closeTimeOf = (restaurantId: PublicEarlyClose["restaurantId"]) =>
+        earlyCloses.find(
+            (entry) =>
+                entry.restaurantId === restaurantId && entry.date === today
+        )?.closeTime;
+
+    const kolin = closeTimeOf("kolin");
+    const jihlava = closeTimeOf("jihlava");
+
+    if (kolin && jihlava) {
+        return `Pobočka Kolín má dnes otevřeno pouze do ${kolin}, pobočka Jihlava do ${jihlava}.`;
+    }
+
+    if (kolin) {
+        return `Pobočka Kolín má dnes otevřeno pouze do ${kolin}. Jihlava beze změny.`;
+    }
+
+    if (jihlava) {
+        return `Pobočka Jihlava má dnes otevřeno pouze do ${jihlava}. Kolín beze změny.`;
+    }
+
+    return null;
 }
 
 export const TIME_PASSED_TEXT =

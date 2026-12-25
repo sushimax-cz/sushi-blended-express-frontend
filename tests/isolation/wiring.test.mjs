@@ -36,6 +36,7 @@ describe("client wiring", () => {
         for (const file of [
             "lib/api/adminApi.ts",
             "lib/api/clientApi.ts",
+            "lib/api/earlyClosesApi.ts",
             "lib/api/eventsApi.ts",
             "lib/api/restaurantAboutApi.ts",
             "lib/api/restaurantGalleryApi.ts",

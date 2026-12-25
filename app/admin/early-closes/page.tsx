@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
 import axios from "axios";
 
 import EarlyCloseForm from "@/components/Admin/EarlyCloseForm";
@@ -13,6 +14,8 @@ import {
     getAdminEarlyCloses,
     getAdminMe,
 } from "@/lib/api/adminApi";
+
+import { earlyClosesQuery } from "@/lib/api/earlyClosesApi";
 
 import {
     GENERAL_ERROR_TEXT,
@@ -30,6 +33,7 @@ import css from "@/components/Admin/AdminEvents.module.css";
 
 export default function AdminEarlyClosesPage() {
     const router = useRouter();
+    const queryClient = useQueryClient();
 
     const [admin, setAdmin] = useState<RestaurantAdmin | null>(null);
     const [earlyCloses, setEarlyCloses] = useState<EarlyClose[] | null>(
@@ -76,6 +80,10 @@ export default function AdminEarlyClosesPage() {
 
             throw new Error(getEarlyCloseErrorMessage(data));
         }
+
+        void queryClient.invalidateQueries({
+            queryKey: earlyClosesQuery.queryKey,
+        });
 
         await loadEarlyCloses();
     };

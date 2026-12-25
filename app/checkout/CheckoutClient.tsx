@@ -46,6 +46,7 @@ import {
     type OrderFormData,
 } from '@/lib/validations/orderSchema';
 import { calculateDelivery } from '@/lib/api/deliveryApi';
+import { earlyClosesQuery } from '@/lib/api/earlyClosesApi';
 import type { OrderPayload } from '@/types/order';
 import type { SelectedLocation } from '@/types/delivery';
 import type { User } from '@/types/user';
@@ -292,12 +293,14 @@ export default function CheckoutClient() {
     const nowTs = useNow(60_000);
     const now = useMemo(() => (nowTs == null ? null : new Date(nowTs)), [nowTs]);
 
+    const { data: earlyCloses } = useQuery(earlyClosesQuery);
+
     const deliveryMode = useWatch({ control, name: 'deliveryMode' });
     const scheduledDate = useWatch({ control, name: 'deliveryDate' });
     const scheduledTime = useWatch({ control, name: 'deliveryTime' });
 
     const canAsap = now
-        ? isRestaurantOpen(now, orderRestaurantId)
+        ? isRestaurantOpen(now, orderRestaurantId, earlyCloses)
         : false;
 
     const minDate = now ? toDateString(now) : '';
@@ -305,9 +308,14 @@ export default function CheckoutClient() {
     const slots = useMemo(
         () =>
             now && scheduledDate
-                ? getSlotsForDate(scheduledDate, now, orderRestaurantId)
+                ? getSlotsForDate(
+                      scheduledDate,
+                      now,
+                      orderRestaurantId,
+                      earlyCloses
+                  )
                 : [],
-        [now, scheduledDate, orderRestaurantId]
+        [now, scheduledDate, orderRestaurantId, earlyCloses]
     );
 
     useEffect(() => {
@@ -322,10 +330,17 @@ export default function CheckoutClient() {
         if (!scheduledDate || !isDateSelectable(scheduledDate, now)) {
             setValue(
                 'deliveryDate',
-                getDefaultDeliveryDate(now, orderRestaurantId)
+                getDefaultDeliveryDate(now, orderRestaurantId, earlyCloses)
             );
         }
-    }, [now, deliveryMode, scheduledDate, setValue, orderRestaurantId]);
+    }, [
+        now,
+        deliveryMode,
+        scheduledDate,
+        setValue,
+        orderRestaurantId,
+        earlyCloses,
+    ]);
 
     useEffect(() => {
         if (deliveryMode !== 'scheduled') return;
@@ -377,7 +392,7 @@ export default function CheckoutClient() {
         let deliveryTime: string | undefined;
 
         if (values.deliveryMode === 'asap') {
-            if (!isRestaurantOpen(submitNow, orderRestaurantId)) {
+            if (!isRestaurantOpen(submitNow, orderRestaurantId, earlyCloses)) {
                 toast.error(
                     'Restaurace je momentálně zavřená. Vyberte prosím konkrétní čas doručení.'
                 );
@@ -400,7 +415,8 @@ export default function CheckoutClient() {
                     date,
                     time,
                     submitNow,
-                    orderRestaurantId
+                    orderRestaurantId,
+                    earlyCloses
                 )
             ) {
                 toast.error(
