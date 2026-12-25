@@ -16,6 +16,7 @@ export type EarlyCloseRequest = EarlyClose & {
 export type EarlyCloseConfirmation = {
     replace?: EarlyClose;
     move?: { from: string; to: string };
+    orders?: EarlyClose & { times: string[] };
 };
 
 export type ConfirmDialogContent = {

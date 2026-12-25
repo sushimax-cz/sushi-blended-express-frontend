@@ -101,7 +101,7 @@ export function getEarlyCloseErrorMessage(data: unknown): string {
     return GENERAL_ERROR_TEXT;
 }
 
-function getConfirmationDialog(
+function getActionDialog(
     { replace, move }: EarlyCloseConfirmation,
     closeTime: string
 ): ConfirmDialogContent | null {
@@ -124,6 +124,24 @@ function getConfirmationDialog(
     }
 
     return null;
+}
+
+function getConfirmationDialog(
+    confirmation: EarlyCloseConfirmation,
+    closeTime: string
+): ConfirmDialogContent | null {
+    const actionDialog = getActionDialog(confirmation, closeTime);
+    const { orders } = confirmation;
+
+    if (!orders) return actionDialog;
+
+    const ordersText = `На ${formatEarlyCloseDate(orders.date)} есть заказы позже ${orders.closeTime}: ${orders.times.length} (${orders.times.join(", ")}). Они не отменятся автоматически. Проверьте их актуальность в Poster.`;
+
+    return {
+        text: actionDialog ? `${actionDialog.text} ${ordersText}` : ordersText,
+        confirmLabel: `Всё равно закрыть в ${orders.closeTime}`,
+        cancelLabel: "Изменить время",
+    };
 }
 
 export function getRequiredConfirmation(

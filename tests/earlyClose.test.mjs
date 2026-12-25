@@ -144,6 +144,63 @@ describe("early close confirmations", () => {
         );
     });
 
+    it("warns about existing orders", () => {
+        assert.deepEqual(
+            getRequiredConfirmation(
+                required({
+                    orders: {
+                        date: "2026-12-31",
+                        closeTime: "18:00",
+                        times: ["19:00", "20:30"],
+                    },
+                }),
+                "18:00"
+            ),
+            {
+                confirmationToken: "token-1",
+                dialog: {
+                    text: "На 31.12.2026 есть заказы позже 18:00: 2 (19:00, 20:30). Они не отменятся автоматически. Проверьте их актуальность в Poster.",
+                    confirmLabel: "Всё равно закрыть в 18:00",
+                    cancelLabel: "Изменить время",
+                },
+            }
+        );
+    });
+
+    it("puts the replacement or move before the order warning", () => {
+        const orders = {
+            date: "2026-12-31",
+            closeTime: "16:00",
+            times: ["17:00", "17:00"],
+        };
+
+        for (const [action, text] of [
+            [
+                { replace: { date: "2026-12-31", closeTime: "18:00" } },
+                "На 31.12.2026 уже установлено 18:00. Заменить на 16:00? На 31.12.2026 есть заказы позже 16:00: 2 (17:00, 17:00). Они не отменятся автоматически. Проверьте их актуальность в Poster.",
+            ],
+            [
+                { move: { from: "2026-12-24", to: "2026-12-31" } },
+                "Перенести закрытие с 24.12.2026 на 31.12.2026? 24.12.2026 ресторан снова будет работать до 22:00. На 31.12.2026 есть заказы позже 16:00: 2 (17:00, 17:00). Они не отменятся автоматически. Проверьте их актуальность в Poster.",
+            ],
+        ]) {
+            assert.deepEqual(
+                getRequiredConfirmation(
+                    required({ ...action, orders }),
+                    "16:00"
+                ),
+                {
+                    confirmationToken: "token-1",
+                    dialog: {
+                        text,
+                        confirmLabel: "Всё равно закрыть в 16:00",
+                        cancelLabel: "Изменить время",
+                    },
+                }
+            );
+        }
+    });
+
     it("asks before a deletion", () => {
         assert.deepEqual(getDeleteDialog("2026-12-31"), {
             text: "Отменить досрочное закрытие 31.12.2026? Ресторан снова будет работать до 22:00.",
