@@ -93,6 +93,11 @@
     padding: 0 14px;
 }
 
+.datepickerWrapper {
+    display: block;
+    width: 100%;
+}
+
 .textarea {
     min-height: 130px;
     resize: vertical;

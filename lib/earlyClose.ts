@@ -1,0 +1,67 @@
+import { getAllSlots } from "@/lib/deliveryTime";
+
+const pragueClock = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Europe/Prague",
+    hourCycle: "h23",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+});
+
+export function getPragueNow(now: Date): { date: string; time: string } {
+    const parts = Object.fromEntries(
+        pragueClock.formatToParts(now).map(({ type, value }) => [type, value])
+    );
+
+    return {
+        date: `${parts.year}-${parts.month}-${parts.day}`,
+        time: `${parts.hour}:${parts.minute}`,
+    };
+}
+
+export function getEarlyCloseTimes(date: string, now: Date): string[] {
+    const { date: today, time: currentTime } = getPragueNow(now);
+
+    if (date < today) return [];
+
+    return getAllSlots()
+        .slice(1, -1)
+        .map(({ value }) => value)
+        .filter((time) => date > today || time > currentTime);
+}
+
+export const TIME_PASSED_TEXT =
+    "Это время уже наступило. Выберите другое время.";
+
+export const NO_TIME_TODAY_TEXT =
+    "На сегодня досрочное закрытие уже недоступно. Выберите другую дату.";
+
+export const GENERAL_ERROR_TEXT = "Что-то пошло не так.";
+
+export function formatEarlyCloseDate(date: string): string {
+    return date.split("-").reverse().join(".");
+}
+
+export function getEarlyCloseErrorCode(data: unknown): unknown {
+    return typeof data === "object" && data !== null && "code" in data
+        ? data.code
+        : undefined;
+}
+
+export function getEarlyCloseErrorMessage(data: unknown): string {
+    const code = getEarlyCloseErrorCode(data);
+
+    if (code === "TIME_PASSED") return TIME_PASSED_TEXT;
+
+    if (code === "DATE_OCCUPIED") {
+        const { date, closeTime } = data as Record<string, unknown>;
+
+        if (typeof date === "string" && typeof closeTime === "string") {
+            return `На ${formatEarlyCloseDate(date)} уже установлено ${closeTime}. Измените эту запись или выберите другую дату.`;
+        }
+    }
+
+    return GENERAL_ERROR_TEXT;
+}

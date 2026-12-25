@@ -20,6 +20,7 @@ const navigation = [
     { href: "/admin/events", label: "События" },
     { href: "/admin/gallery", label: "Галерея" },
     { href: "/admin/about", label: "О нас" },
+    { href: "/admin/early-closes", label: "Досрочное закрытие" },
 ];
 
 export default function AdminLayout({ admin, children }: Props) {
