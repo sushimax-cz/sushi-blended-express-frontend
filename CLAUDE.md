@@ -4,7 +4,7 @@
 
 - Work only on the branch explicitly approved by the user.
 - Analyze existing code before making changes.
-- Wait for explicit approval before editing.
+- Edit only within a task the user has approved.
 - Reuse existing helpers, components and validation schemas.
 - Preserve existing code style and conventions.
 - Never perform unrelated refactoring.
