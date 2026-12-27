@@ -33,6 +33,8 @@ type NominatimAddress = {
     village?: string;
     municipality?: string;
     suburb?: string;
+    hamlet?: string;
+    administrative?: string;
 };
 
 type NominatimSearchItem = {
@@ -101,6 +103,23 @@ function resolveCity(
     return undefined;
 }
 
+const CITY_QUALIFIERS = new Map([
+    ["Jihlava", " u Jihlavy"],
+    ["Kolín", " u Kolína"],
+]);
+
+function shortenSettlement(
+    settlement?: string,
+    city?: string
+): string | undefined {
+    const qualifier = city && CITY_QUALIFIERS.get(city);
+    if (!settlement || !qualifier || !settlement.endsWith(qualifier)) {
+        return settlement;
+    }
+
+    return settlement.slice(0, -qualifier.length).trim() || settlement;
+}
+
 /**
  * Build a concise, user-facing address ("Street house_number, City") from
  * Nominatim's structured components — e.g. "Pražská 43, Velim" instead of the
@@ -116,15 +135,20 @@ function buildShortAddress(
 ): string | null {
     if (!address) return null;
 
+    const city = resolveCity(address, displayName);
     const street =
     address.road ??
     address.pedestrian ??
     address.footway ??
-    address.suburb ??
-    address.village;
-    const city = resolveCity(address, displayName);
+    shortenSettlement(
+        address.hamlet ??
+            address.suburb ??
+            address.village ??
+            address.administrative,
+        city
+    );
 
-    if (!street && !city) return null;
+    if (!city || (address.house_number && !street)) return null;
 
     const streetPart = [street, address.house_number]
         .filter(Boolean)

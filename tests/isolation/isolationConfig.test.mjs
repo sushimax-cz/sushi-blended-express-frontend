@@ -420,7 +420,7 @@ describe("getClientRuntime", () => {
 
     it("uses only local addresses in local mode", () => {
         assert.deepEqual(getClientRuntime("local"), {
-            geocoderUrl: "http://127.0.0.1:4010",
+            geocoderUrl: "http://127.0.0.1:4010/nominatim",
             tileUrl: null,
             adminLoginUrl: "/admin/login",
         });
